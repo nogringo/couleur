@@ -31,5 +31,17 @@
   "yesterday": "昨天",
   "sentFrom": "发送自 {clientName}",
   "privacy": "隐私",
-  "about": "关于"
+  "about": "关于",
+  "privateKey": "私钥（不安全）",
+  "browserExtension": "浏览器扩展",
+  "connect": "连接",
+  "install": "安装",
+  "bunker": "Bunker",
+  "bunkerAuthentication": "Bunker 身份验证",
+  "tapToOpen": "点击打开：{url}",
+  "unableToConnect": "无法连接",
+  "loginWithSignerApp": "使用签名应用登录",
+  "newToNostr": "初次使用 Nostr？",
+  "getStarted": "开始使用",
+  "logout": "退出登录"
 }

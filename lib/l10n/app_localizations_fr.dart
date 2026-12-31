@@ -113,4 +113,42 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get about => 'À propos';
+
+  @override
+  String get privateKey => 'Clé privée (non sécurisé)';
+
+  @override
+  String get browserExtension => 'Extension de navigateur';
+
+  @override
+  String get connect => 'Se connecter';
+
+  @override
+  String get install => 'Installer';
+
+  @override
+  String get bunker => 'Bunker';
+
+  @override
+  String get bunkerAuthentication => 'Authentification Bunker';
+
+  @override
+  String tapToOpen(String url) {
+    return 'Appuyez pour ouvrir : $url';
+  }
+
+  @override
+  String get unableToConnect => 'Impossible de se connecter';
+
+  @override
+  String get loginWithSignerApp => 'Se connecter avec une app de signature';
+
+  @override
+  String get newToNostr => 'Nouveau sur Nostr ?';
+
+  @override
+  String get getStarted => 'Commencer';
+
+  @override
+  String get logout => 'Se déconnecter';
 }

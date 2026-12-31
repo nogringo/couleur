@@ -31,5 +31,17 @@
   "yesterday": "Вчера",
   "sentFrom": "отправлено из {clientName}",
   "privacy": "Конфиденциальность",
-  "about": "О приложении"
+  "about": "О приложении",
+  "privateKey": "Приватный ключ (небезопасно)",
+  "browserExtension": "Расширение браузера",
+  "connect": "Подключить",
+  "install": "Установить",
+  "bunker": "Бункер",
+  "bunkerAuthentication": "Аутентификация Bunker",
+  "tapToOpen": "Нажмите, чтобы открыть: {url}",
+  "unableToConnect": "Не удается подключиться",
+  "loginWithSignerApp": "Войти через приложение для подписи",
+  "newToNostr": "Новичок в Nostr?",
+  "getStarted": "Начать",
+  "logout": "Выйти"
 }

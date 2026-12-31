@@ -1,19 +1,22 @@
+import 'package:couleur/accounts/account_storage.dart';
+import 'package:couleur/cache/cache_database.dart';
+import 'package:couleur/cache/nostr_cache.dart';
 import 'package:couleur/config.dart';
 import 'package:couleur/controllers/auth_controller.dart';
+import 'package:couleur/utils/platform_crypto.dart';
+import 'package:dostr_core/dostr_core.dart';
+import 'package:dostr_fetchers/dostr_fetchers.dart';
+import 'package:dostr_nip05/dostr_nip05.dart';
+import 'package:dostr_nip46/dostr_nip46.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:ndk/ndk.dart';
 import 'package:couleur/repository.dart';
 import 'package:couleur/controllers/theme_controller.dart';
 import 'package:couleur/routes.dart';
 import 'package:couleur/l10n/app_localizations.dart';
-import 'package:ndk_flutter/l10n/app_localizations.dart' as ndk_flutter;
-import 'package:ndk_flutter/ndk_flutter.dart';
-import 'package:ndk_drift/ndk_drift.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:system_theme/system_theme.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 bool get _isDesktop =>
     !kIsWeb &&
@@ -36,34 +39,52 @@ void main() async {
 
   final box = await SharedPreferences.getInstance();
 
-  final ndk = Ndk(
-    NdkConfig(
-      eventVerifier: NdkEventVerifier(),
-      eventSignerFactory: NdkEventSignerFactory(),
-      cache: await DriftCacheManager.create(),
-      bootstrapRelays: [
-        "wss://relay.primal.net",
-        "wss://relay.damus.io",
-        "wss://nos.lol",
-        "wss://relay.snort.social",
-        "wss://nostr21.com",
-        "wss://offchain.pub",
-      ],
-    ),
+  final cache = NostrCache(await openCacheDatabase());
+  await cache.prune();
+
+  final relayManager = RelayManager(
+    nostrTransportFactory: webSocketTransportFactory(),
+    // the rooms subscription lasts as long as the app
+    reconnectGiveUpAfter: null,
   );
-
-  final ndkFlutter = NdkFlutter(ndk: ndk);
-
-  await ndkFlutter.restoreAccountsState();
+  final relayReqs = RelayReqs(
+    relayManager: relayManager,
+    eventVerifier: createEventVerifier(),
+  );
+  final relayPublishes = RelayPublishes(relayManager: relayManager);
+  final nip65Fetcher = Nip65Fetcher(
+    reqs: relayReqs,
+    cache: cache,
+    checks: cache,
+  );
 
   AuthController.to = AuthController(
-    ndk: ndk,
-    ndkFlutter: ndkFlutter,
+    storage: AccountStorage(
+      relayReqs: relayReqs,
+      relayPublishes: relayPublishes,
+    ),
+    bunkers: Bunkers(
+      relayReqs: relayReqs,
+      relayPublishes: relayPublishes,
+      signerFactory: signerFactory,
+    ),
     box: box,
   );
-  await AuthController.to.ensureAccount();
+  await AuthController.to.restoreAccount();
 
-  Repository.to = Repository(ndk: ndk, ndkFlutter: ndkFlutter, box: box);
+  Repository.to = Repository(
+    relayReqs: relayReqs,
+    relayPublishes: relayPublishes,
+    nip65Fetcher: nip65Fetcher,
+    metadataFetcher: MetadataFetcher(
+      reqs: relayReqs,
+      nip65Fetcher: nip65Fetcher,
+      cache: cache,
+      checks: cache,
+    ),
+    nip05Resolver: Nip05Resolver(cache: cache),
+    box: box,
+  );
   ThemeController.to = ThemeController(box);
 
   Repository.to.listenRooms();
@@ -102,13 +123,7 @@ class MainApp extends StatelessWidget {
           builder: (context, _) => MaterialApp(
             debugShowCheckedModeBanner: false,
             title: appTitle,
-            localizationsDelegates: [
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-              AppLocalizations.delegate,
-              ndk_flutter.AppLocalizations.delegate,
-            ],
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             theme: getTheme(),
             darkTheme: getTheme(Brightness.dark),

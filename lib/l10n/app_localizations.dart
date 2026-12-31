@@ -82,8 +82,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -91,9 +90,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -297,6 +294,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'About'**
   String get about;
+
+  /// Label of the private key field on the login screen
+  ///
+  /// In en, this message translates to:
+  /// **'Private Key (insecure)'**
+  String get privateKey;
+
+  /// Section title for the login with a browser extension
+  ///
+  /// In en, this message translates to:
+  /// **'Browser extension'**
+  String get browserExtension;
+
+  /// Button that connects to a browser extension or a bunker
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connect;
+
+  /// Button that opens the page of a browser extension to install
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get install;
+
+  /// Section title for the login with a bunker, a remote signer
+  ///
+  /// In en, this message translates to:
+  /// **'Bunker'**
+  String get bunker;
+
+  /// Title of the card asking to approve the login in the bunker
+  ///
+  /// In en, this message translates to:
+  /// **'Bunker Authentication'**
+  String get bunkerAuthentication;
+
+  /// Link to the page where the user approves the login
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to open: {url}'**
+  String tapToOpen(String url);
+
+  /// Error shown when the bunker cannot be reached or refuses
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to connect'**
+  String get unableToConnect;
+
+  /// Button that logs in with an Android signer app
+  ///
+  /// In en, this message translates to:
+  /// **'Login with signer app'**
+  String get loginWithSignerApp;
+
+  /// Section title for people without a Nostr account
+  ///
+  /// In en, this message translates to:
+  /// **'New to Nostr?'**
+  String get newToNostr;
+
+  /// Button that opens a guide to create a Nostr account
+  ///
+  /// In en, this message translates to:
+  /// **'Get Started'**
+  String get getStarted;
+
+  /// Logout button text
+  ///
+  /// In en, this message translates to:
+  /// **'Logout'**
+  String get logout;
 }
 
 class _AppLocalizationsDelegate

@@ -1,18 +1,26 @@
+import 'package:couleur/controllers/auth_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:couleur/repository.dart';
 import 'package:couleur/routes.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
+import 'package:couleur/widgets/profile_picture.dart';
 
 class ProfilePictureButtonView extends StatelessWidget {
   const ProfilePictureButtonView({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final pubkey = AuthController.to.account.publicKey;
+
     return GestureDetector(
       onTap: () {
         Navigator.of(context).pushNamed(Routes.profile);
       },
-      child: NPicture(ndkFlutter: Repository.to.ndkFlutter),
+      child: FutureBuilder(
+        key: ValueKey(pubkey),
+        future: Repository.to.loadMetadata(pubkey),
+        builder: (context, snapshot) =>
+            ProfilePicture(pubkey: pubkey, metadata: snapshot.data),
+      ),
     );
   }
 }

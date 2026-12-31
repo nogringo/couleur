@@ -113,4 +113,42 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get about => '关于';
+
+  @override
+  String get privateKey => '私钥（不安全）';
+
+  @override
+  String get browserExtension => '浏览器扩展';
+
+  @override
+  String get connect => '连接';
+
+  @override
+  String get install => '安装';
+
+  @override
+  String get bunker => 'Bunker';
+
+  @override
+  String get bunkerAuthentication => 'Bunker 身份验证';
+
+  @override
+  String tapToOpen(String url) {
+    return '点击打开：$url';
+  }
+
+  @override
+  String get unableToConnect => '无法连接';
+
+  @override
+  String get loginWithSignerApp => '使用签名应用登录';
+
+  @override
+  String get newToNostr => '初次使用 Nostr？';
+
+  @override
+  String get getStarted => '开始使用';
+
+  @override
+  String get logout => '退出登录';
 }

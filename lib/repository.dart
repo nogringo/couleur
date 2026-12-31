@@ -1,24 +1,50 @@
-import 'package:flutter/cupertino.dart';
-import 'package:ndk/ndk.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
+import 'dart:async';
+
+import 'package:dostr_core/dostr_core.dart';
+import 'package:dostr_fetchers/dostr_fetchers.dart';
+import 'package:dostr_nip05/dostr_nip05.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:couleur/config.dart';
 import 'package:couleur/controllers/auth_controller.dart';
+import 'package:couleur/models/metadata.dart';
 import 'package:couleur/models/mute_list.dart';
 
 class Repository extends ChangeNotifier {
-  Repository({required this.ndk, required this.ndkFlutter, required this.box}) {
+  Repository({
+    required this.relayReqs,
+    required this.relayPublishes,
+    required this.nip65Fetcher,
+    required this.metadataFetcher,
+    required this.nip05Resolver,
+    required this.box,
+  }) {
     loadStarredRooms();
     loadPowSettings();
     loadClientTagSettings();
-    fetchMuteList();
+    _onAccountChanged();
+    AuthController.to.addListener(_onAccountChanged);
   }
 
   static late final Repository to;
 
-  final Ndk ndk;
-  final NdkFlutter ndkFlutter;
+  final RelayReqs relayReqs;
+  final RelayPublishes relayPublishes;
+  final Nip65Fetcher nip65Fetcher;
+  final MetadataFetcher metadataFetcher;
+  final Nip05Resolver nip05Resolver;
   final SharedPreferences box;
+
+  late final _muteListFetcher = OutboxFetcher(
+    reqs: relayReqs,
+    kind: 10000,
+    name: 'mute-list',
+    nip65Fetcher: nip65Fetcher,
+    relays: chatRelays,
+    // a mute replaces the whole list, so it must start from the latest one
+    maxAge: Duration.zero,
+  );
+  late Future<void> _muteListFetched;
 
   final names = ValueNotifier<Map<String, String>>({});
   final nip05s = ValueNotifier<Map<String, String>>({});
@@ -32,9 +58,11 @@ class Repository extends ChangeNotifier {
   final selectedRoom = ValueNotifier(globalRoom);
   final sendFieldController = TextEditingController();
   final sendFieldFocusNode = FocusNode();
-  NdkResponse? roomsSubscription;
+  RelayReq? roomsSubscription;
   final minimumPowDifficulty = ValueNotifier(defaultMinimumPowDifficulty);
   final includeClientTag = ValueNotifier(true);
+
+  void _onAccountChanged() => _muteListFetched = fetchMuteList();
 
   void loadStarredRooms() {
     final stored = box.getStringList('starredRooms');
@@ -121,7 +149,7 @@ class Repository extends ChangeNotifier {
 
               // Count unique users
               final uniqueUsers = recentMessages
-                  .map((event) => event.pubKey)
+                  .map((event) => event.pubkey)
                   .toSet()
                   .length;
 
@@ -147,19 +175,23 @@ class Repository extends ChangeNotifier {
   void listenRooms() {
     if (roomsSubscription != null) return;
 
-    roomsSubscription = ndk.requests.subscription(
-      filter: Filter(
-        kinds: [20000, 23333],
-        since: DateTime.now().millisecondsSinceEpoch ~/ 1000,
-      ),
+    final filter = Filter(
+      kinds: [20000, 23333],
+      since: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+    );
+    roomsSubscription = relayReqs.req(
+      relays: {
+        for (final relay in chatRelays) relay: [filter],
+      },
+      closeOnEose: false,
     );
 
-    roomsSubscription!.stream.listen(onEvent);
+    roomsSubscription!.events.listen((received) => onEvent(received.event));
   }
 
   Future<void> onEvent(Nip01Event event) async {
     // Check if the user is muted
-    if (muteList != null && muteList!.isMuted(event.pubKey)) {
+    if (muteList != null && muteList!.isMuted(event.pubkey)) {
       return; // Skip events from muted users
     }
 
@@ -182,19 +214,19 @@ class Repository extends ChangeNotifier {
   void addMessage(String roomName, Nip01Event event) {
     if (!_displayedEventIds.add(event.id)) return;
 
-    if (!names.value.containsKey(event.pubKey)) {
-      names.value = {...names.value, event.pubKey: _tagName(event)};
+    if (!names.value.containsKey(event.pubkey)) {
+      names.value = {...names.value, event.pubkey: _tagName(event)};
     }
 
     final messages = _ensureRoom(roomName);
     messages.value = [...messages.value, event];
     notifyListeners();
 
-    refineName(event.pubKey);
+    loadMetadata(event.pubkey);
   }
 
   String displayName(Nip01Event event) {
-    return names.value[event.pubKey] ?? _tagName(event);
+    return names.value[event.pubkey] ?? _tagName(event);
   }
 
   /// Name for a pubkey with no event at hand to read an `n` tag from. Starts
@@ -204,37 +236,58 @@ class Repository extends ChangeNotifier {
     final name = names.value[pubKey];
     if (name != null) return name;
 
-    refineName(pubKey);
+    loadMetadata(pubKey);
     return "Anon#${pubKey.substring(pubKey.length - 4)}";
   }
 
   String _tagName(Nip01Event event) {
-    final uid = event.pubKey.substring(event.pubKey.length - 4);
+    final uid = event.pubkey.substring(event.pubkey.length - 4);
     final nTag = event.getFirstTag("n");
     return nTag != null ? "$nTag#$uid" : "Anon#$uid";
   }
 
-  Future<void> refineName(String pubKey) async {
-    final metadata = await loadMetadata(pubKey);
+  void _refineName(Metadata metadata) {
+    final pubKey = metadata.pubkey;
 
-    final nip05 = metadata?.cleanNip05;
+    final nip05 = metadata.cleanNip05;
     if (nip05 != null && nip05s.value[pubKey] != nip05) {
       nip05s.value = {...nip05s.value, pubKey: nip05};
     }
 
-    final name = metadata?.displayName ?? metadata?.name;
+    final name = metadata.name;
     if (name == null || names.value[pubKey] == name) return;
 
     names.value = {...names.value, pubKey: name};
     notifyListeners();
   }
 
-  /// ndk never caches a missing profile, so each lookup of a profileless pubkey
-  /// costs a 5s timeout: keep one future per pubkey instead of re-querying.
+  /// The first profile found, which is the cached one if any. The newer ones
+  /// the relays give next only refine the name.
   Future<Metadata?> loadMetadata(String pubKey) {
-    return _metadataRequests.putIfAbsent(
-      pubKey,
-      () => ndk.metadata.loadMetadata(pubKey).onError((_, _) => null),
+    return _metadataRequests.putIfAbsent(pubKey, () {
+      final first = Completer<Metadata?>();
+      metadataFetcher
+          .watch(pubKey)
+          .map(Metadata.fromEvent)
+          .listen(
+            (metadata) {
+              _refineName(metadata);
+              if (!first.isCompleted) first.complete(metadata);
+            },
+            onError: (_) {},
+            onDone: () {
+              if (!first.isCompleted) first.complete(null);
+            },
+          );
+      return first.future;
+    });
+  }
+
+  Future<void> _publish(Nip01Event event, NostrSigner account) async {
+    relayPublishes.publish(
+      await account.sign(event),
+      relays: chatRelays,
+      auth: AuthPolicy.allow(account),
     );
   }
 
@@ -242,10 +295,8 @@ class Repository extends ChangeNotifier {
     final content = sendFieldController.text;
     if (content.isEmpty) return;
 
-    await AuthController.to.ensureAccount();
-
-    final pubkey = ndk.accounts.getPublicKey();
-    if (pubkey == null) return;
+    final account = AuthController.to.account;
+    final pubkey = account.publicKey;
 
     sendFieldController.clear();
     sendFieldFocusNode.requestFocus();
@@ -253,7 +304,7 @@ class Repository extends ChangeNotifier {
     final metadata = await loadMetadata(
       pubkey,
     ).timeout(nTagLookupTimeout, onTimeout: () => null);
-    final nTag = metadata?.displayName ?? metadata?.name;
+    final nTag = metadata?.name;
 
     final roomKey = selectedRoom.value;
     final isGeoHash = roomKey.startsWith("bc_");
@@ -265,7 +316,7 @@ class Repository extends ChangeNotifier {
     if (minimumPowDifficulty.value == 0) {
       // No POW required, send message directly
       final nostrEvent = Nip01Event(
-        pubKey: pubkey,
+        pubkey: pubkey,
         kind: kind,
         tags: [
           [tag, room],
@@ -273,12 +324,9 @@ class Repository extends ChangeNotifier {
           if (includeClientTag.value) ["client", appTitle],
         ],
         content: content,
-        // ndk hashes its own now() when createdAt is left out, so the id can
-        // end up signed over a different second than the event carries
-        createdAt: DateTime.now().millisecondsSinceEpoch ~/ 1000,
       );
-      ndk.broadcast.broadcast(nostrEvent: nostrEvent);
       addMessage(roomKey, nostrEvent);
+      await _publish(nostrEvent, account);
       return;
     }
 
@@ -289,7 +337,7 @@ class Repository extends ChangeNotifier {
 
     while (minedEvent == null) {
       final nostrEvent = Nip01Event(
-        pubKey: pubkey,
+        pubkey: pubkey,
         kind: kind,
         tags: [
           [tag, room],
@@ -298,7 +346,6 @@ class Repository extends ChangeNotifier {
           ["nonce", nonce.toString(), targetDifficulty.toString()],
         ],
         content: content,
-        createdAt: DateTime.now().millisecondsSinceEpoch ~/ 1000,
       );
 
       // Check if this event meets the difficulty requirement
@@ -315,70 +362,48 @@ class Repository extends ChangeNotifier {
       }
     }
 
-    ndk.broadcast.broadcast(nostrEvent: minedEvent);
     addMessage(roomKey, minedEvent);
+    await _publish(minedEvent, account);
   }
 
   Future<void> fetchMuteList() async {
-    final pubkey = ndk.accounts.getPublicKey();
-    if (pubkey == null) return;
+    muteList = null;
+    final account = AuthController.to.account;
 
-    final res = ndk.requests.query(
-      filter: Filter(kinds: [10000], authors: [pubkey], limit: 1),
-    );
+    final event = await _muteListFetcher.fetch(account.publicKey);
+    if (event == null) return;
 
-    final muteEvents = await res.future;
-    if (muteEvents.isEmpty) {
-      muteList = MuteList(
-        publicMutedPubkeys: [],
-        publicMutedWords: [],
-        publicMutedHashtags: [],
-        publicMutedThreads: [],
-        privateMutedPubkeys: [],
-        privateMutedWords: [],
-        privateMutedHashtags: [],
-        privateMutedThreads: [],
-      );
-      return;
+    String? privateMutes;
+    try {
+      privateMutes = await _decryptMutes(event, account);
+    } on SignerRequestException {
+      // the public mutes still apply
     }
+    if (account != AuthController.to.account) return;
 
-    final muteEvent = muteEvents.first;
-
-    // Decrypt private content if exists
-    String? decryptedContent;
-    if (muteEvent.content.isNotEmpty) {
-      final signer = ndk.accounts.getLoggedAccount()!.signer;
-
-      try {
-        decryptedContent = await signer.decryptNip44(
-          ciphertext: muteEvent.content,
-          senderPubKey: muteEvent.pubKey,
-        );
-      } catch (e) {
-        //
-      }
-
-      if (decryptedContent == null) {
-        try {
-          // lists written before NIP-51 moved to nip44
-          // ignore: deprecated_member_use
-          decryptedContent = await signer.decrypt(
-            muteEvent.content,
-            muteEvent.pubKey,
-          );
-        } catch (e) {
-          //
-        }
-      }
-    }
-
-    // Parse mute list from event
     muteList = MuteList.fromEventData(
-      tags: muteEvent.tags,
-      decryptedContent: decryptedContent,
+      tags: event.tags,
+      decryptedContent: privateMutes,
     );
 
     notifyListeners();
+  }
+
+  Future<String?> _decryptMutes(Nip01Event event, NostrSigner account) async {
+    if (event.content.isEmpty) return null;
+    try {
+      return await account.decryptNip44(
+        ciphertext: event.content,
+        senderPubkey: event.pubkey,
+      );
+    } on SignerRequestException {
+      // lists written before NIP-51 moved to nip44
+      // ignore: deprecated_member_use
+      return account.decryptNip04(
+        ciphertext: event.content,
+        senderPubkey: event.pubkey,
+      );
+    }
   }
 
   bool _hasValidProofOfWork(Nip01Event event) {
@@ -444,58 +469,65 @@ class Repository extends ChangeNotifier {
   }
 
   Future<void> muteUser(String pubKey, {bool private = false}) async {
-    // Fetch latest mute list if not loaded
-    if (muteList == null) {
-      await fetchMuteList();
-    }
+    await _muteListFetched;
+    final account = AuthController.to.account;
 
-    // Create or update mute list
-    muteList ??= MuteList(
-      publicMutedPubkeys: [],
-      publicMutedWords: [],
-      publicMutedHashtags: [],
-      publicMutedThreads: [],
-      privateMutedPubkeys: [],
-      privateMutedWords: [],
-      privateMutedHashtags: [],
-      privateMutedThreads: [],
+    muteList = (muteList ?? MuteList.fromEventData(tags: const [])).addPubkey(
+      pubKey,
+      private: private,
     );
-
-    // Add pubkey to mute list
-    muteList = muteList!.addPubkey(pubKey, private: private);
-
-    // Create encrypted content for private mutes
-    String content = '';
-    if (muteList!.privateMutedPubkeys.isNotEmpty ||
-        muteList!.privateMutedWords.isNotEmpty ||
-        muteList!.privateMutedHashtags.isNotEmpty ||
-        muteList!.privateMutedThreads.isNotEmpty) {
-      try {
-        final privateContent = muteList!.toPrivateContent();
-        final encrypted = await ndk.accounts
-            .getLoggedAccount()!
-            .signer
-            .encryptNip44(
-              plaintext: privateContent,
-              recipientPubKey: ndk.accounts.getPublicKey()!,
-            );
-        content = encrypted ?? '';
-      } catch (e) {
-        //
-      }
-    }
-
-    // Create mute list event
-    final muteEvent = Nip01Event(
-      pubKey: ndk.accounts.getPublicKey()!,
-      kind: 10000,
-      tags: muteList!.toPublicTags(),
-      content: content,
-    );
-
-    // Publish the mute list
-    ndk.broadcast.broadcast(nostrEvent: muteEvent);
-
     notifyListeners();
+
+    final Nip01Event? latest;
+    switch (await _muteListFetcher.lookup(account.publicKey)) {
+      case EventFound(:final event):
+        latest = event;
+      case EventNotFound():
+        latest = null;
+      case EventUnavailable():
+        // publishing now would erase the list the relays hold
+        return;
+    }
+
+    // read now, to include the users muted during the lookup
+    final muted = muteList;
+    if (muted == null || account != AuthController.to.account) return;
+
+    var published = MuteList.fromEventData(
+      tags: latest?.tags ?? const [],
+      decryptedContent: private && latest != null
+          ? await _decryptMutes(latest, account)
+          : null,
+    );
+    final mutedHere = private
+        ? muted.privateMutedPubkeys
+        : muted.publicMutedPubkeys;
+    for (final mutedPubkey in mutedHere) {
+      published = published.addPubkey(mutedPubkey, private: private);
+    }
+
+    final signed = await account.sign(
+      Nip01Event(
+        pubkey: account.publicKey,
+        kind: 10000,
+        tags: published.toPublicTags(),
+        content: private
+            ? await account.encryptNip44(
+                plaintext: published.toPrivateContent(),
+                recipientPubkey: account.publicKey,
+              )
+            : latest?.content ?? '',
+      ),
+    );
+
+    final relayList = await nip65Fetcher.fetch(account.publicKey);
+    relayPublishes.publish(
+      signed,
+      relays: [
+        ...chatRelays,
+        if (relayList != null) ...writeRelaysOf(relayList),
+      ],
+      auth: AuthPolicy.allow(account),
+    );
   }
 }

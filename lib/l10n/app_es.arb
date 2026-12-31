@@ -31,5 +31,17 @@
   "yesterday": "Ayer",
   "sentFrom": "enviado desde {clientName}",
   "privacy": "Privacidad",
-  "about": "Acerca de"
+  "about": "Acerca de",
+  "privateKey": "Clave privada (inseguro)",
+  "browserExtension": "Extensión del navegador",
+  "connect": "Conectar",
+  "install": "Instalar",
+  "bunker": "Bunker",
+  "bunkerAuthentication": "Autenticación Bunker",
+  "tapToOpen": "Toca para abrir: {url}",
+  "unableToConnect": "No se puede conectar",
+  "loginWithSignerApp": "Iniciar sesión con app de firma",
+  "newToNostr": "¿Nuevo en Nostr?",
+  "getStarted": "Comenzar",
+  "logout": "Cerrar sesión"
 }

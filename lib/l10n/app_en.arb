@@ -152,5 +152,58 @@
   "about": "About",
   "@about": {
     "description": "About section title"
+  },
+  "privateKey": "Private Key (insecure)",
+  "@privateKey": {
+    "description": "Label of the private key field on the login screen"
+  },
+  "browserExtension": "Browser extension",
+  "@browserExtension": {
+    "description": "Section title for the login with a browser extension"
+  },
+  "connect": "Connect",
+  "@connect": {
+    "description": "Button that connects to a browser extension or a bunker"
+  },
+  "install": "Install",
+  "@install": {
+    "description": "Button that opens the page of a browser extension to install"
+  },
+  "bunker": "Bunker",
+  "@bunker": {
+    "description": "Section title for the login with a bunker, a remote signer"
+  },
+  "bunkerAuthentication": "Bunker Authentication",
+  "@bunkerAuthentication": {
+    "description": "Title of the card asking to approve the login in the bunker"
+  },
+  "tapToOpen": "Tap to open: {url}",
+  "@tapToOpen": {
+    "description": "Link to the page where the user approves the login",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "unableToConnect": "Unable to connect",
+  "@unableToConnect": {
+    "description": "Error shown when the bunker cannot be reached or refuses"
+  },
+  "loginWithSignerApp": "Login with signer app",
+  "@loginWithSignerApp": {
+    "description": "Button that logs in with an Android signer app"
+  },
+  "newToNostr": "New to Nostr?",
+  "@newToNostr": {
+    "description": "Section title for people without a Nostr account"
+  },
+  "getStarted": "Get Started",
+  "@getStarted": {
+    "description": "Button that opens a guide to create a Nostr account"
+  },
+  "logout": "Logout",
+  "@logout": {
+    "description": "Logout button text"
   }
 }

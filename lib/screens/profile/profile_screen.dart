@@ -1,4 +1,5 @@
 import 'package:couleur/config.dart';
+import 'package:couleur/controllers/auth_controller.dart';
 import 'package:couleur/l10n/app_localizations.dart';
 import 'package:couleur/repository.dart';
 import 'package:couleur/widgets/github_icon_painter.dart';
@@ -17,7 +18,6 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final pubkey = Repository.to.ndk.accounts.getPublicKey();
 
     return Scaffold(
       appBar: AppBar(),
@@ -31,11 +31,12 @@ class ProfileScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (pubkey != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: ProfileHeader(pubkey: pubkey),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: ProfileHeader(
+                      pubkey: AuthController.to.account.publicKey,
                     ),
+                  ),
                   SettingsSectionHeader(title: l10n?.themeMode ?? 'Theme Mode'),
                   SettingsGroup(
                     rows: [

@@ -1,3 +1,13 @@
+import 'package:dostr_core/dostr_core.dart' show RelayUrl;
+
+final chatRelays = [
+  'wss://relay.primal.net',
+  'wss://relay.damus.io',
+  'wss://relay.snort.social',
+  'wss://nostr21.com',
+  'wss://offchain.pub',
+].map(RelayUrl.parse).toList();
+
 const globalRoom = "bc_21m";
 const appTitle = "Couleur";
 

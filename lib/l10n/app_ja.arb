@@ -31,5 +31,17 @@
   "yesterday": "昨日",
   "sentFrom": "{clientName}から送信",
   "privacy": "プライバシー",
-  "about": "このアプリについて"
+  "about": "このアプリについて",
+  "privateKey": "秘密鍵（安全ではありません）",
+  "browserExtension": "ブラウザ拡張機能",
+  "connect": "接続",
+  "install": "インストール",
+  "bunker": "バンカー",
+  "bunkerAuthentication": "バンカー認証",
+  "tapToOpen": "タップして開く：{url}",
+  "unableToConnect": "接続できません",
+  "loginWithSignerApp": "署名アプリでログイン",
+  "newToNostr": "Nostrは初めてですか？",
+  "getStarted": "始める",
+  "logout": "ログアウト"
 }

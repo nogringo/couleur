@@ -113,4 +113,42 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get about => 'О приложении';
+
+  @override
+  String get privateKey => 'Приватный ключ (небезопасно)';
+
+  @override
+  String get browserExtension => 'Расширение браузера';
+
+  @override
+  String get connect => 'Подключить';
+
+  @override
+  String get install => 'Установить';
+
+  @override
+  String get bunker => 'Бункер';
+
+  @override
+  String get bunkerAuthentication => 'Аутентификация Bunker';
+
+  @override
+  String tapToOpen(String url) {
+    return 'Нажмите, чтобы открыть: $url';
+  }
+
+  @override
+  String get unableToConnect => 'Не удается подключиться';
+
+  @override
+  String get loginWithSignerApp => 'Войти через приложение для подписи';
+
+  @override
+  String get newToNostr => 'Новичок в Nostr?';
+
+  @override
+  String get getStarted => 'Начать';
+
+  @override
+  String get logout => 'Выйти';
 }

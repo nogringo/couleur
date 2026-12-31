@@ -113,4 +113,42 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get about => 'このアプリについて';
+
+  @override
+  String get privateKey => '秘密鍵（安全ではありません）';
+
+  @override
+  String get browserExtension => 'ブラウザ拡張機能';
+
+  @override
+  String get connect => '接続';
+
+  @override
+  String get install => 'インストール';
+
+  @override
+  String get bunker => 'バンカー';
+
+  @override
+  String get bunkerAuthentication => 'バンカー認証';
+
+  @override
+  String tapToOpen(String url) {
+    return 'タップして開く：$url';
+  }
+
+  @override
+  String get unableToConnect => '接続できません';
+
+  @override
+  String get loginWithSignerApp => '署名アプリでログイン';
+
+  @override
+  String get newToNostr => 'Nostrは初めてですか？';
+
+  @override
+  String get getStarted => '始める';
+
+  @override
+  String get logout => 'ログアウト';
 }

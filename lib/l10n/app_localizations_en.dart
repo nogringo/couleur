@@ -113,4 +113,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get about => 'About';
+
+  @override
+  String get privateKey => 'Private Key (insecure)';
+
+  @override
+  String get browserExtension => 'Browser extension';
+
+  @override
+  String get connect => 'Connect';
+
+  @override
+  String get install => 'Install';
+
+  @override
+  String get bunker => 'Bunker';
+
+  @override
+  String get bunkerAuthentication => 'Bunker Authentication';
+
+  @override
+  String tapToOpen(String url) {
+    return 'Tap to open: $url';
+  }
+
+  @override
+  String get unableToConnect => 'Unable to connect';
+
+  @override
+  String get loginWithSignerApp => 'Login with signer app';
+
+  @override
+  String get newToNostr => 'New to Nostr?';
+
+  @override
+  String get getStarted => 'Get Started';
+
+  @override
+  String get logout => 'Logout';
 }

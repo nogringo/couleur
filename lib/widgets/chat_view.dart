@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:ndk/entities.dart';
-import 'package:ndk/ndk.dart' show Nip19;
-import 'package:ndk_flutter/ndk_flutter.dart' show StringColor;
+import 'package:dostr_core/dostr_core.dart' show Nip01Event;
+import 'package:dostr_nip05/dostr_nip05.dart';
+import 'package:dostr_nip19/dostr_nip19.dart';
+import 'package:dostr_string_color/dostr_string_color.dart';
 import 'package:couleur/repository.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:couleur/l10n/app_localizations.dart';
@@ -103,6 +104,8 @@ class MessageView extends StatelessWidget {
       formattedTime = DateFormat('MMM d, HH:mm').format(messageTime);
     }
 
+    final authorColor = StringColor.fromHex(message.pubkey);
+
     return ListTile(
       title: Row(
         children: [
@@ -140,7 +143,7 @@ class MessageView extends StatelessWidget {
                       ),
                       onTap: () async {
                         final url = Uri.parse(
-                          'https://njump.me/${Nip19.encodePubKey(message.pubKey)}',
+                          'https://njump.me/${Npub(message.pubkey).encode()}',
                         );
                         if (await canLaunchUrl(url)) {
                           await launchUrl(
@@ -191,7 +194,7 @@ class MessageView extends StatelessWidget {
                         ],
                       ),
                       onTap: () {
-                        Repository.to.muteUser(message.pubKey);
+                        Repository.to.muteUser(message.pubkey);
                       },
                     ),
                   ],
@@ -202,9 +205,11 @@ class MessageView extends StatelessWidget {
                 builder: (context, _) => Text(
                   Repository.to.displayName(message),
                   style: TextStyle(
-                    color: StringColor.fromString(
-                      message.pubKey,
-                      textBrightness: Theme.of(context).brightness,
+                    color: Color(
+                      switch (Theme.of(context).brightness) {
+                        Brightness.dark => authorColor.forTextOnDark(),
+                        Brightness.light => authorColor.forTextOnLight(),
+                      }.argb,
                     ),
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -213,7 +218,7 @@ class MessageView extends StatelessWidget {
             ),
           ),
           FutureBuilder(
-            future: Repository.to.loadMetadata(message.pubKey),
+            future: Repository.to.loadMetadata(message.pubkey),
             builder: (context, snapshot) {
               if (snapshot.data == null) return Container();
               final metadata = snapshot.data!;
@@ -221,13 +226,12 @@ class MessageView extends StatelessWidget {
               if (metadata.nip05 == null) return Container();
 
               return FutureBuilder(
-                future: Repository.to.ndk.nip05.check(
+                future: Repository.to.nip05Resolver.check(
                   nip05: metadata.nip05!,
-                  pubkey: metadata.pubKey,
+                  pubkey: metadata.pubkey,
                 ),
                 builder: (context, snapshot) {
-                  if (snapshot.data == null) return Container();
-                  if (snapshot.data!.valid) {
+                  if (snapshot.data is Nip05Verified) {
                     return Padding(
                       padding: const EdgeInsets.only(left: 8.0),
                       child: Icon(
