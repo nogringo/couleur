@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:couleur/controllers/auth_controller.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:couleur/repository.dart';
 import 'package:couleur/routes.dart';
 import 'package:couleur/widgets/chat_view.dart';
@@ -21,13 +20,18 @@ class ChatSmallLayout extends StatelessWidget {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(kToolbarHeight),
         child: DragToMoveArea(
-          child: GetBuilder<AuthController>(
-            builder: (c) {
+          child: ListenableBuilder(
+            listenable: AuthController.to,
+            builder: (context, _) {
               return AppBar(
                 backgroundColor: Colors.transparent,
                 surfaceTintColor: Colors.transparent,
-                title: Obx(
-                  () => Row(
+                title: ListenableBuilder(
+                  listenable: Listenable.merge([
+                    Repository.to.selectedRoom,
+                    Repository.to.starredRooms,
+                  ]),
+                  builder: (context, _) => Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
@@ -56,7 +60,7 @@ class ChatSmallLayout extends StatelessWidget {
                   if (!AuthController.to.isLoggedIn)
                     TextButton(
                       onPressed: () {
-                        Get.toNamed(Routes.login);
+                        Navigator.of(context).pushNamed(Routes.login);
                       },
                       child: Text(
                         AppLocalizations.of(context)?.login ?? "Login",

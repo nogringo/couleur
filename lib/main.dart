@@ -2,7 +2,6 @@ import 'package:couleur/config.dart';
 import 'package:couleur/controllers/auth_controller.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:ndk/ndk.dart';
 import 'package:couleur/repository.dart';
 import 'package:couleur/controllers/theme_controller.dart';
@@ -16,17 +15,26 @@ import 'package:window_manager/window_manager.dart';
 import 'package:system_theme/system_theme.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+bool get _isDesktop =>
+    !kIsWeb &&
+    switch (defaultTargetPlatform) {
+      TargetPlatform.macOS ||
+      TargetPlatform.windows ||
+      TargetPlatform.linux => true,
+      _ => false,
+    };
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  if (!kIsWeb && GetPlatform.isDesktop) {
+  if (_isDesktop) {
     await windowManager.ensureInitialized();
     await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
   }
 
   await SystemTheme.accentColor.load();
 
-  Get.put(await SharedPreferences.getInstance());
+  final box = await SharedPreferences.getInstance();
 
   final ndk = Ndk(
     NdkConfig(
@@ -43,18 +51,20 @@ void main() async {
       ],
     ),
   );
-  Get.put(ndk);
 
   final ndkFlutter = NdkFlutter(ndk: ndk);
-  Get.put(ndkFlutter);
 
   await ndkFlutter.restoreAccountsState();
 
-  Get.put(AuthController());
+  AuthController.to = AuthController(
+    ndk: ndk,
+    ndkFlutter: ndkFlutter,
+    box: box,
+  );
   await AuthController.to.ensureAccount();
 
-  Get.put(Repository());
-  Get.put(ThemeController());
+  Repository.to = Repository(ndk: ndk, ndkFlutter: ndkFlutter, box: box);
+  ThemeController.to = ThemeController(box);
 
   Repository.to.listenRooms();
 
@@ -87,8 +97,9 @@ class MainApp extends StatelessWidget {
           );
         }
 
-        final app = Obx(
-          () => GetMaterialApp(
+        final app = ListenableBuilder(
+          listenable: ThemeController.to,
+          builder: (context, _) => MaterialApp(
             debugShowCheckedModeBanner: false,
             title: appTitle,
             localizationsDelegates: [
@@ -103,11 +114,11 @@ class MainApp extends StatelessWidget {
             darkTheme: getTheme(Brightness.dark),
             themeMode: ThemeController.to.themeMode,
             initialRoute: Routes.chat,
-            getPages: appPages,
+            routes: appRoutes,
           ),
         );
 
-        if (!kIsWeb && GetPlatform.isDesktop) {
+        if (_isDesktop) {
           return Directionality(
             textDirection: TextDirection.ltr,
             child: DragToResizeArea(child: app),

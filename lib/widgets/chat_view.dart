@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:get/get.dart';
 import 'package:ndk/entities.dart';
 import 'package:ndk/ndk.dart' show Nip19;
 import 'package:ndk_flutter/ndk_flutter.dart' show StringColor;
@@ -39,20 +38,24 @@ class _ChatViewState extends State<ChatView> {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      final messages = Repository.to.rooms[Repository.to.selectedRoom.value]!;
+    return ValueListenableBuilder(
+      valueListenable: Repository.to.selectedRoom,
+      builder: (context, roomName, _) => ValueListenableBuilder(
+        valueListenable: Repository.to.rooms[roomName]!,
+        builder: (context, messages, _) {
+          // Scroll to bottom when messages change
+          _scrollToBottom();
 
-      // Scroll to bottom when messages change
-      _scrollToBottom();
-
-      return ListView.builder(
-        controller: _scrollController,
-        itemCount: messages.length,
-        itemBuilder: (context, index) {
-          return MessageView(message: messages[index]);
+          return ListView.builder(
+            controller: _scrollController,
+            itemCount: messages.length,
+            itemBuilder: (context, index) {
+              return MessageView(message: messages[index]);
+            },
+          );
         },
-      );
-    });
+      ),
+    );
   }
 }
 
@@ -194,8 +197,9 @@ class MessageView extends StatelessWidget {
                   ],
                 );
               },
-              child: Obx(
-                () => Text(
+              child: ListenableBuilder(
+                listenable: Repository.to.names,
+                builder: (context, _) => Text(
                   Repository.to.displayName(message),
                   style: TextStyle(
                     color: StringColor.fromString(
@@ -217,7 +221,7 @@ class MessageView extends StatelessWidget {
               if (metadata.nip05 == null) return Container();
 
               return FutureBuilder(
-                future: Repository.ndk.nip05.check(
+                future: Repository.to.ndk.nip05.check(
                   nip05: metadata.nip05!,
                   pubkey: metadata.pubKey,
                 ),

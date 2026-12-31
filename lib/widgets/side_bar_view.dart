@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:couleur/repository.dart';
 import 'package:couleur/l10n/app_localizations.dart';
 import 'package:couleur/widgets/add_room_dialog.dart';
@@ -25,13 +24,14 @@ class SideBarView extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: GetBuilder<Repository>(
-              builder: (c) {
-                // Get starred rooms
-                final starredRoomNames = c.starredRooms.toList();
-
-                // Get popular rooms from repository
-                final popularRoomNames = c.getPopularRooms();
+            child: ListenableBuilder(
+              listenable: Listenable.merge([
+                Repository.to,
+                Repository.to.starredRooms,
+              ]),
+              builder: (context, _) {
+                final starredRoomNames = Repository.to.starredRooms.value;
+                final popularRoomNames = Repository.to.getPopularRooms();
 
                 return ListView(
                   children: [
@@ -107,21 +107,27 @@ class RoomTileView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      final isSelectedRoom = Repository.to.selectedRoom.value == roomName;
-      return Opacity(
-        opacity: 0.8,
-        child: ListTile(
-          title: Text("#$roomName"),
-          selected: isSelectedRoom,
-          trailing: Icon(
-            Repository.to.isRoomStarred(roomName) ? Icons.star_rounded : null,
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        Repository.to.selectedRoom,
+        Repository.to.starredRooms,
+      ]),
+      builder: (context, _) {
+        final isSelectedRoom = Repository.to.selectedRoom.value == roomName;
+        return Opacity(
+          opacity: 0.8,
+          child: ListTile(
+            title: Text("#$roomName"),
+            selected: isSelectedRoom,
+            trailing: Icon(
+              Repository.to.isRoomStarred(roomName) ? Icons.star_rounded : null,
+            ),
+            onTap: isSelectedRoom
+                ? null
+                : () => Repository.to.selectedRoom.value = roomName,
           ),
-          onTap: isSelectedRoom
-              ? null
-              : () => Repository.to.selectedRoom.value = roomName,
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }

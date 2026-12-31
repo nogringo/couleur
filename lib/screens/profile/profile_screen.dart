@@ -1,10 +1,8 @@
 import 'package:couleur/config.dart';
 import 'package:couleur/l10n/app_localizations.dart';
 import 'package:couleur/repository.dart';
-import 'package:couleur/utils/navigation.dart';
 import 'package:couleur/widgets/github_icon_painter.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'widgets/pow_filter_tile.dart';
 import 'widgets/profile_header.dart';
 import 'widgets/settings_group.dart';
@@ -19,10 +17,10 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final pubkey = Repository.ndk.accounts.getPublicKey();
+    final pubkey = Repository.to.ndk.accounts.getPublicKey();
 
     return Scaffold(
-      appBar: AppBar(leading: BackButton(onPressed: goBack)),
+      appBar: AppBar(),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -54,13 +52,14 @@ class ProfileScreen extends StatelessWidget {
                     rows: [
                       (index, count) =>
                           PowFilterTile(index: index, count: count),
-                      (index, count) => Obx(
-                        () => SettingsSwitchTile(
+                      (index, count) => ValueListenableBuilder(
+                        valueListenable: Repository.to.includeClientTag,
+                        builder: (context, value, _) => SettingsSwitchTile(
                           icon: Icons.tag,
                           title:
                               l10n?.letOthersKnow(appTitle) ??
                               'Let others know I use $appTitle',
-                          value: Repository.to.includeClientTag.value,
+                          value: value,
                           onChanged: Repository.to.setIncludeClientTag,
                           index: index,
                           count: count,

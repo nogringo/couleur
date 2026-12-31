@@ -1,27 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class ThemeController extends GetxController {
-  static ThemeController get to => Get.find();
-
-  final SharedPreferences _storage = Get.find();
-  final _themeMode = ThemeMode.system.obs;
-
-  ThemeMode get themeMode => _themeMode.value;
-
-  @override
-  void onInit() {
-    super.onInit();
+class ThemeController extends ChangeNotifier {
+  ThemeController(this._storage) {
     final savedTheme = _storage.getInt('themeMode');
     if (savedTheme != null) {
-      _themeMode.value = ThemeMode.values[savedTheme];
+      _themeMode = ThemeMode.values[savedTheme];
     }
   }
 
+  static late final ThemeController to;
+
+  final SharedPreferences _storage;
+  ThemeMode _themeMode = ThemeMode.system;
+
+  ThemeMode get themeMode => _themeMode;
+
   void setThemeMode(ThemeMode mode) {
-    _themeMode.value = mode;
+    _themeMode = mode;
     _storage.setInt('themeMode', mode.index);
-    Get.changeThemeMode(mode);
+    notifyListeners();
   }
 }

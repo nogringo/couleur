@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'package:ndk/ndk.dart';
 import 'package:couleur/repository.dart';
 import 'package:couleur/l10n/app_localizations.dart';
 
@@ -40,14 +38,7 @@ class _AddRoomDialogState extends State<AddRoomDialog> {
 
     final roomName = _roomNameController.text.trim();
 
-    // Add room if it doesn't exist
-    if (!Repository.to.rooms.containsKey(roomName)) {
-      Repository.to.rooms[roomName] = <Nip01Event>[].obs;
-      Repository.to.update();
-    }
-
-    // Switch to the room (whether new or existing)
-    Repository.to.selectedRoom.value = roomName;
+    Repository.to.openRoom(roomName);
     Navigator.of(context).pop();
   }
 

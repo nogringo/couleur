@@ -1,5 +1,4 @@
 import 'package:flutter/cupertino.dart';
-import 'package:get/get.dart';
 import 'package:ndk/ndk.dart';
 import 'package:ndk_flutter/ndk_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,49 +6,48 @@ import 'package:couleur/config.dart';
 import 'package:couleur/controllers/auth_controller.dart';
 import 'package:couleur/models/mute_list.dart';
 
-class Repository extends GetxController {
-  static Repository get to => Get.find();
-  static Ndk get ndk => Get.find();
-  static NdkFlutter get ndkFlutter => Get.find();
-
-  final SharedPreferences box = Get.find();
-
-  final RxMap<String, String> names = <String, String>{}.obs;
-  final RxMap<String, String> nip05s = <String, String>{}.obs;
-  final Map<String, Future<Metadata?>> _metadataRequests = {};
-  final Set<String> _displayedEventIds = {};
-  Map<String, RxList<Nip01Event>> rooms = {globalRoom: <Nip01Event>[].obs};
-  RxList<String> starredRooms = <String>[].obs;
-  MuteList? muteList;
-  RxString selectedRoom = globalRoom.obs;
-  final sendFieldController = TextEditingController();
-  final sendFieldFocusNode = FocusNode();
-  NdkResponse? roomsSubscription;
-  RxInt minimumPowDifficulty = defaultMinimumPowDifficulty.obs;
-  RxBool includeClientTag = true.obs;
-
-  @override
-  void onInit() {
-    super.onInit();
+class Repository extends ChangeNotifier {
+  Repository({required this.ndk, required this.ndkFlutter, required this.box}) {
     loadStarredRooms();
     loadPowSettings();
     loadClientTagSettings();
     fetchMuteList();
   }
 
+  static late final Repository to;
+
+  final Ndk ndk;
+  final NdkFlutter ndkFlutter;
+  final SharedPreferences box;
+
+  final names = ValueNotifier<Map<String, String>>({});
+  final nip05s = ValueNotifier<Map<String, String>>({});
+  final Map<String, Future<Metadata?>> _metadataRequests = {};
+  final Set<String> _displayedEventIds = {};
+  final Map<String, ValueNotifier<List<Nip01Event>>> rooms = {
+    globalRoom: ValueNotifier([]),
+  };
+  final starredRooms = ValueNotifier<List<String>>([]);
+  MuteList? muteList;
+  final selectedRoom = ValueNotifier(globalRoom);
+  final sendFieldController = TextEditingController();
+  final sendFieldFocusNode = FocusNode();
+  NdkResponse? roomsSubscription;
+  final minimumPowDifficulty = ValueNotifier(defaultMinimumPowDifficulty);
+  final includeClientTag = ValueNotifier(true);
+
   void loadStarredRooms() {
     final stored = box.getStringList('starredRooms');
     if (stored == null) return;
     starredRooms.value = stored;
 
-    for (String starredRoom in starredRooms) {
-      if (rooms.containsKey(starredRoom)) continue;
-      rooms[starredRoom] = <Nip01Event>[].obs;
+    for (final starredRoom in stored) {
+      _ensureRoom(starredRoom);
     }
   }
 
   void saveStarredRooms() {
-    box.setStringList('starredRooms', starredRooms.toList());
+    box.setStringList('starredRooms', starredRooms.value);
   }
 
   void loadPowSettings() {
@@ -85,16 +83,24 @@ class Repository extends GetxController {
   }
 
   void toggleStarRoom(String roomId) {
-    if (starredRooms.contains(roomId)) {
-      starredRooms.remove(roomId);
-    } else {
-      starredRooms.add(roomId);
-    }
+    starredRooms.value = isRoomStarred(roomId)
+        ? starredRooms.value.where((room) => room != roomId).toList()
+        : [...starredRooms.value, roomId];
     saveStarredRooms();
   }
 
   bool isRoomStarred(String roomId) {
-    return starredRooms.contains(roomId);
+    return starredRooms.value.contains(roomId);
+  }
+
+  ValueNotifier<List<Nip01Event>> _ensureRoom(String roomName) {
+    return rooms.putIfAbsent(roomName, () => ValueNotifier([]));
+  }
+
+  void openRoom(String roomName) {
+    _ensureRoom(roomName);
+    selectedRoom.value = roomName;
+    notifyListeners();
   }
 
   List<String> getPopularRooms() {
@@ -106,7 +112,7 @@ class Repository extends GetxController {
         rooms.entries
             .map((entry) {
               // Get messages from time window
-              final recentMessages = entry.value.where((event) {
+              final recentMessages = entry.value.value.where((event) {
                 final eventTime = DateTime.fromMillisecondsSinceEpoch(
                   event.createdAt * 1000,
                 );
@@ -176,26 +182,26 @@ class Repository extends GetxController {
   void addMessage(String roomName, Nip01Event event) {
     if (!_displayedEventIds.add(event.id)) return;
 
-    names[event.pubKey] ??= _tagName(event);
-
-    if (!rooms.containsKey(roomName)) {
-      rooms[roomName] = <Nip01Event>[].obs;
+    if (!names.value.containsKey(event.pubKey)) {
+      names.value = {...names.value, event.pubKey: _tagName(event)};
     }
-    rooms[roomName]!.add(event);
-    update();
+
+    final messages = _ensureRoom(roomName);
+    messages.value = [...messages.value, event];
+    notifyListeners();
 
     refineName(event.pubKey);
   }
 
   String displayName(Nip01Event event) {
-    return names[event.pubKey] ?? _tagName(event);
+    return names.value[event.pubKey] ?? _tagName(event);
   }
 
   /// Name for a pubkey with no event at hand to read an `n` tag from. Starts
-  /// the metadata lookup on a miss; `loadMetadata` dedupes, so an Obx rebuild
-  /// costs nothing.
+  /// the metadata lookup on a miss; `loadMetadata` dedupes, so a rebuild costs
+  /// nothing.
   String displayNameOf(String pubKey) {
-    final name = names[pubKey];
+    final name = names.value[pubKey];
     if (name != null) return name;
 
     refineName(pubKey);
@@ -212,13 +218,15 @@ class Repository extends GetxController {
     final metadata = await loadMetadata(pubKey);
 
     final nip05 = metadata?.cleanNip05;
-    if (nip05 != null) nip05s[pubKey] = nip05;
+    if (nip05 != null && nip05s.value[pubKey] != nip05) {
+      nip05s.value = {...nip05s.value, pubKey: nip05};
+    }
 
     final name = metadata?.displayName ?? metadata?.name;
-    if (name == null || names[pubKey] == name) return;
+    if (name == null || names.value[pubKey] == name) return;
 
-    names[pubKey] = name;
-    update();
+    names.value = {...names.value, pubKey: name};
+    notifyListeners();
   }
 
   /// ndk never caches a missing profile, so each lookup of a profileless pubkey
@@ -370,7 +378,7 @@ class Repository extends GetxController {
       decryptedContent: decryptedContent,
     );
 
-    update(); // Notify UI of changes
+    notifyListeners();
   }
 
   bool _hasValidProofOfWork(Nip01Event event) {
@@ -488,6 +496,6 @@ class Repository extends GetxController {
     // Publish the mute list
     ndk.broadcast.broadcast(nostrEvent: muteEvent);
 
-    update(); // Notify UI
+    notifyListeners();
   }
 }

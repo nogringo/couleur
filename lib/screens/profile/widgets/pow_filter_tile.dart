@@ -2,7 +2,6 @@ import 'package:couleur/l10n/app_localizations.dart';
 import 'package:couleur/repository.dart';
 import 'package:couleur/utils/segmented_list_shape.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'settings_tile_label.dart';
 
 /// Segmented row whose control is a slider, so it stands taller than a
@@ -37,23 +36,23 @@ class PowFilterTile extends StatelessWidget {
                 label: l10n?.proofOfWorkFilter ?? 'Proof of Work Filter',
               ),
               const SizedBox(height: 4),
-              Obx(
-                () => Slider(
-                  value: Repository.to.minimumPowDifficulty.value.toDouble(),
+              ValueListenableBuilder(
+                valueListenable: Repository.to.minimumPowDifficulty,
+                builder: (context, difficulty, _) => Slider(
+                  value: difficulty.toDouble(),
                   min: 0,
                   max: 32,
                   divisions: 32,
-                  label: Repository.to.minimumPowDifficulty.value.toString(),
+                  label: difficulty.toString(),
                   onChanged: (value) =>
                       Repository.to.setMinimumPowDifficulty(value.round()),
                 ),
               ),
-              Obx(
-                () => Text(
-                  l10n?.minimumDifficulty(
-                        Repository.to.minimumPowDifficulty.value,
-                      ) ??
-                      'Minimum difficulty: ${Repository.to.minimumPowDifficulty.value} bits',
+              ValueListenableBuilder(
+                valueListenable: Repository.to.minimumPowDifficulty,
+                builder: (context, difficulty, _) => Text(
+                  l10n?.minimumDifficulty(difficulty) ??
+                      'Minimum difficulty: $difficulty bits',
                   style: theme.textTheme.bodyMedium,
                 ),
               ),

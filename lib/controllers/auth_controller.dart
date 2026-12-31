@@ -1,16 +1,22 @@
-import 'package:get/get.dart';
+import 'package:flutter/foundation.dart';
 import 'package:ndk/ndk.dart';
 import 'package:ndk_flutter/ndk_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const anonymousPubkeyKey = 'anonymousPubkey';
 
-class AuthController extends GetxController {
-  static AuthController get to => Get.find();
-  static Ndk get ndk => Get.find();
-  static NdkFlutter get ndkFlutter => Get.find();
+class AuthController extends ChangeNotifier {
+  AuthController({
+    required this.ndk,
+    required this.ndkFlutter,
+    required this.box,
+  });
 
-  final SharedPreferences box = Get.find();
+  static late final AuthController to;
+
+  final Ndk ndk;
+  final NdkFlutter ndkFlutter;
+  final SharedPreferences box;
 
   String? get anonymousPubkey => box.getString(anonymousPubkeyKey);
 
@@ -38,8 +44,12 @@ class AuthController extends GetxController {
     await box.setString(anonymousPubkeyKey, publicKey);
     await ndkFlutter.saveAccountsState();
 
-    update();
+    notifyListeners();
   }
+
+  /// For account changes made by the ndk_flutter widgets, which bypass this
+  /// controller.
+  void refresh() => notifyListeners();
 
   Future<void> dropAnonymousAccount() async {
     final pubkey = anonymousPubkey;

@@ -11,7 +11,6 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  get: ^4.7.3
   intl: any
   ndk: ^0.10.0-dev.5
   ndk_flutter: ^0.10.0-dev.6
