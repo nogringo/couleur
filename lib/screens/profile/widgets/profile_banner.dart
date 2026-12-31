@@ -1,5 +1,5 @@
 import 'package:dostr_string_color/dostr_string_color.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The banner of a profile, or a plain tint of the color of its pubkey.
 class ProfileBanner extends StatelessWidget {

@@ -1,6 +1,6 @@
 import 'package:couleur/models/metadata.dart';
 import 'package:dostr_string_color/dostr_string_color.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The picture of a profile, or an initial on the color of its pubkey.
 class ProfilePicture extends StatelessWidget {

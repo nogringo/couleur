@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:couleur/controllers/auth_controller.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:couleur/repository.dart';
 import 'package:couleur/routes.dart';
 import 'package:couleur/widgets/chat_view.dart';

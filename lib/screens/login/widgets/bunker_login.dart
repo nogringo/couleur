@@ -4,7 +4,7 @@ import 'package:couleur/controllers/auth_controller.dart';
 import 'package:couleur/l10n/app_localizations.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_nip46/dostr_nip46.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class BunkerLogin extends StatefulWidget {

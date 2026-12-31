@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Vertical gap between two rows of a segmented list.
 /// Material 3 `ListTokens.SegmentedGap`.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:dostr_core/dostr_core.dart' show Nip01Event;
 import 'package:dostr_nip05/dostr_nip05.dart';

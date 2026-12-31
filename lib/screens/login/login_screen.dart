@@ -6,7 +6,7 @@ import 'package:dostr_nip07/dostr_nip07.dart';
 import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:dostr_nip55/dostr_nip55.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'widgets/bunker_login.dart';
 import 'widgets/login_section.dart';

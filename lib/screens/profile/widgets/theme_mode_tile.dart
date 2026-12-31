@@ -1,7 +1,7 @@
 import 'package:couleur/controllers/theme_controller.dart';
 import 'package:couleur/l10n/app_localizations.dart';
 import 'package:couleur/utils/segmented_list_shape.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One theme mode choice. The picked row detaches from the group with its own
 /// full rounding, so the selection reads without relying on colour alone.

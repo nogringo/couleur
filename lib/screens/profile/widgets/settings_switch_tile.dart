@@ -1,5 +1,5 @@
 import 'package:couleur/utils/segmented_list_shape.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Settings row toggling a boolean in place.
 class SettingsSwitchTile extends StatelessWidget {

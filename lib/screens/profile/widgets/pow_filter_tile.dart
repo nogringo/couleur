@@ -1,7 +1,7 @@
 import 'package:couleur/l10n/app_localizations.dart';
 import 'package:couleur/repository.dart';
 import 'package:couleur/utils/segmented_list_shape.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'settings_tile_label.dart';
 
 /// Segmented row whose control is a slider, so it stands taller than a

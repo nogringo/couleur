@@ -9,7 +9,7 @@ import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:dostr_nip05/dostr_nip05.dart';
 import 'package:dostr_nip46/dostr_nip46.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:couleur/repository.dart';
 import 'package:couleur/controllers/theme_controller.dart';
 import 'package:couleur/routes.dart';

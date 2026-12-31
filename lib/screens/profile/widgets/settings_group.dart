@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Builds one row of a [SettingsGroup], given the position it ended up at so it
 /// can pick the matching segmented shape.

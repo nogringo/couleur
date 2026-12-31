@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:dostr_core/dostr_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Gives [onSigner] the signer that [connect] gets, disabled meanwhile.
 class SignerButton extends StatefulWidget {

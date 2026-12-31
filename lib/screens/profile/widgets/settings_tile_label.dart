@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Icon plus title on their own line, aligned like a ListTile, for settings
 /// blocks whose control sits underneath instead of on the trailing edge.

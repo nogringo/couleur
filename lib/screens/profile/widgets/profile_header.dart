@@ -2,7 +2,7 @@ import 'package:couleur/controllers/auth_controller.dart';
 import 'package:couleur/l10n/app_localizations.dart';
 import 'package:couleur/repository.dart';
 import 'package:couleur/widgets/profile_picture.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'profile_banner.dart';
 
 /// Banner, avatar and logout button, with the name resolved the way a message
