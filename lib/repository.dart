@@ -298,11 +298,46 @@ class Repository extends ChangeNotifier {
     });
   }
 
-  Future<void> _publish(Nip01Event event, NostrSigner account) async {
+  Future<void> _publish(
+    String roomName,
+    Nip01Event event,
+    NostrSigner account,
+  ) async {
+    final Nip01Event signed;
+    try {
+      signed = await account.sign(event);
+    } on SignerRequestException {
+      _takeBackMessage(roomName, event, account);
+      return;
+    }
+
     relayPublishes.publish(
-      await account.sign(event),
+      signed,
       relays: chatRelays,
       auth: AuthPolicy.allow(account),
+    );
+  }
+
+  /// Removes a message that could not be signed, and gives its text back to
+  /// the field unless it holds another one or the account changed.
+  void _takeBackMessage(
+    String roomName,
+    Nip01Event event,
+    NostrSigner account,
+  ) {
+    _displayedEventIds.remove(event.id);
+    final messages = _ensureRoom(roomName);
+    messages.value = [
+      for (final message in messages.value)
+        if (message.id != event.id) message,
+    ];
+    notifyListeners();
+
+    if (sendFieldController.text.isNotEmpty) return;
+    if (account != AuthController.to.account) return;
+    sendFieldController.value = TextEditingValue(
+      text: event.content,
+      selection: TextSelection.collapsed(offset: event.content.length),
     );
   }
 
@@ -341,7 +376,7 @@ class Repository extends ChangeNotifier {
         content: content,
       );
       addMessage(roomKey, nostrEvent);
-      await _publish(nostrEvent, account);
+      await _publish(roomKey, nostrEvent, account);
       return;
     }
 
@@ -378,7 +413,7 @@ class Repository extends ChangeNotifier {
     }
 
     addMessage(roomKey, minedEvent);
-    await _publish(minedEvent, account);
+    await _publish(roomKey, minedEvent, account);
   }
 
   bool _isMuted(String pubkey) =>
