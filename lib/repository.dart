@@ -17,13 +17,14 @@ class Repository extends ChangeNotifier {
     required this.nip65Fetcher,
     required this.metadataFetcher,
     required this.nip05Resolver,
+    required this.cache,
     required this.box,
   }) {
     loadStarredRooms();
     loadPowSettings();
     loadClientTagSettings();
-    _onAccountChanged();
-    AuthController.to.addListener(_onAccountChanged);
+    fetchMuteList();
+    AuthController.to.addListener(fetchMuteList);
   }
 
   static late final Repository to;
@@ -33,6 +34,7 @@ class Repository extends ChangeNotifier {
   final Nip65Fetcher nip65Fetcher;
   final MetadataFetcher metadataFetcher;
   final Nip05Resolver nip05Resolver;
+  final ReplaceableEventCache cache;
   final SharedPreferences box;
 
   late final _muteListFetcher = OutboxFetcher(
@@ -44,7 +46,6 @@ class Repository extends ChangeNotifier {
     // a mute replaces the whole list, so it must start from the latest one
     maxAge: Duration.zero,
   );
-  late Future<void> _muteListFetched;
 
   final names = ValueNotifier<Map<String, String>>({});
   final nip05s = ValueNotifier<Map<String, String>>({});
@@ -55,14 +56,15 @@ class Repository extends ChangeNotifier {
   };
   final starredRooms = ValueNotifier<List<String>>([]);
   MuteList? muteList;
+
+  /// The users muted since the account was set, which [muteList] may lack.
+  MuteList _mutedHere = MuteList.empty();
   final selectedRoom = ValueNotifier(globalRoom);
   final sendFieldController = TextEditingController();
   final sendFieldFocusNode = FocusNode();
   bool _listeningRooms = false;
   final minimumPowDifficulty = ValueNotifier(defaultMinimumPowDifficulty);
   final includeClientTag = ValueNotifier(true);
-
-  void _onAccountChanged() => _muteListFetched = fetchMuteList();
 
   void loadStarredRooms() {
     final stored = box.getStringList('starredRooms');
@@ -204,7 +206,7 @@ class Repository extends ChangeNotifier {
 
   Future<void> onEvent(Nip01Event event) async {
     // Check if the user is muted
-    if (muteList != null && muteList!.isMuted(event.pubkey)) {
+    if (_isMuted(event.pubkey)) {
       return; // Skip events from muted users
     }
 
@@ -379,27 +381,67 @@ class Repository extends ChangeNotifier {
     await _publish(minedEvent, account);
   }
 
+  bool _isMuted(String pubkey) =>
+      _mutedHere.isMuted(pubkey) || (muteList?.isMuted(pubkey) ?? false);
+
   Future<void> fetchMuteList() async {
     muteList = null;
+    _mutedHere = MuteList.empty();
     final account = AuthController.to.account;
 
-    final event = await _muteListFetcher.fetch(account.publicKey);
-    if (event == null) return;
+    // the public mutes apply without waiting for a relay or the signer
+    final cached = await _cachedMuteList(account);
+    if (account != AuthController.to.account) return;
+    if (cached != null) {
+      muteList = MuteList.fromEventData(tags: cached.tags);
+      notifyListeners();
+    }
+
+    final latest = await _latestMuteList(account);
+    if (latest == null) return;
 
     String? privateMutes;
     try {
-      privateMutes = await _decryptMutes(event, account);
+      privateMutes = await _decryptMutes(latest, account);
     } on SignerRequestException {
       // the public mutes still apply
     }
     if (account != AuthController.to.account) return;
 
     muteList = MuteList.fromEventData(
-      tags: event.tags,
+      tags: latest.tags,
       decryptedContent: privateMutes,
     );
-
     notifyListeners();
+  }
+
+  Future<Nip01Event?> _cachedMuteList(NostrSigner account) =>
+      cache.load(kind: _muteListFetcher.kind, pubkey: account.publicKey);
+
+  /// The newest mute list of [account], null if there is none. Waits until a
+  /// relay answers, since another client may have changed the cached one.
+  Future<Nip01Event?> _latestMuteList(NostrSigner account) async {
+    while (account == AuthController.to.account) {
+      final Nip01Event? found;
+      switch (await _muteListFetcher.lookup(account.publicKey)) {
+        case EventFound(:final event):
+          found = event;
+        case EventNotFound():
+          found = null;
+        case EventUnavailable():
+          await Future.delayed(relayRetryDelay);
+          continue;
+      }
+
+      // the relays that hold the newest one may be those that did not answer
+      final cached = await _cachedMuteList(account);
+      if (found == null) return cached;
+      if (cached != null && cached.createdAt > found.createdAt) return cached;
+
+      await cache.save(found);
+      return found;
+    }
+    return null;
   }
 
   Future<String?> _decryptMutes(Nip01Event event, NostrSigner account) async {
@@ -482,29 +524,18 @@ class Repository extends ChangeNotifier {
   }
 
   Future<void> muteUser(String pubKey, {bool private = false}) async {
-    await _muteListFetched;
     final account = AuthController.to.account;
 
-    muteList = (muteList ?? MuteList.fromEventData(tags: const [])).addPubkey(
-      pubKey,
-      private: private,
-    );
+    _mutedHere = _mutedHere.addPubkey(pubKey, private: private);
     notifyListeners();
 
-    final Nip01Event? latest;
-    switch (await _muteListFetcher.lookup(account.publicKey)) {
-      case EventFound(:final event):
-        latest = event;
-      case EventNotFound():
-        latest = null;
-      case EventUnavailable():
-        // publishing now would erase the list the relays hold
-        return;
-    }
+    final latest = await _latestMuteList(account);
+    if (account != AuthController.to.account) return;
 
     // read now, to include the users muted during the lookup
-    final muted = muteList;
-    if (muted == null || account != AuthController.to.account) return;
+    final mutedHere = private
+        ? _mutedHere.privateMutedPubkeys
+        : _mutedHere.publicMutedPubkeys;
 
     var published = MuteList.fromEventData(
       tags: latest?.tags ?? const [],
@@ -512,9 +543,6 @@ class Repository extends ChangeNotifier {
           ? await _decryptMutes(latest, account)
           : null,
     );
-    final mutedHere = private
-        ? muted.privateMutedPubkeys
-        : muted.publicMutedPubkeys;
     for (final mutedPubkey in mutedHere) {
       published = published.addPubkey(mutedPubkey, private: private);
     }
@@ -532,6 +560,8 @@ class Repository extends ChangeNotifier {
             : latest?.content ?? '',
       ),
     );
+
+    await cache.save(signed);
 
     final relayList = await nip65Fetcher.fetch(account.publicKey);
     relayPublishes.publish(

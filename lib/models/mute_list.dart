@@ -24,6 +24,8 @@ class MuteList {
     required this.privateMutedThreads,
   });
 
+  factory MuteList.empty() => fromEventData(tags: const []);
+
   // Get all muted items (both public and private)
   List<String> get allMutedPubkeys => [
     ...publicMutedPubkeys,

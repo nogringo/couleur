@@ -84,6 +84,7 @@ void main() async {
       checks: cache,
     ),
     nip05Resolver: Nip05Resolver(cache: cache),
+    cache: cache,
     box: box,
   );
   ThemeController.to = ThemeController(box);
