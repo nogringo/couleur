@@ -5,6 +5,7 @@ import 'package:dostr_nip05/dostr_nip05.dart';
 import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:dostr_string_color/dostr_string_color.dart';
 import 'package:couleur/repository.dart';
+import 'package:couleur/utils/lightning_invoice.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:couleur/l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
@@ -344,42 +345,7 @@ class MessageView extends StatelessWidget {
                 if (hasLightningInvoice)
                   Builder(
                     builder: (context) {
-                      // Extract the invoice and parse amount
-                      final invoiceMatch = RegExp(
-                        r'ln(bc|tb|bcrt)([0-9]+)([munp]?)([0-9a-z]+)',
-                      ).firstMatch(message.content);
-
-                      String amountText = '';
-                      if (invoiceMatch != null) {
-                        final amountStr = invoiceMatch.group(2) ?? '';
-                        final multiplier = invoiceMatch.group(3) ?? '';
-
-                        if (amountStr.isNotEmpty) {
-                          try {
-                            int amount = int.parse(amountStr);
-                            // Convert to sats based on multiplier
-                            switch (multiplier) {
-                              case 'm': // milli-bitcoin (0.001 BTC)
-                                amount = amount * 100000;
-                                break;
-                              case 'u': // micro-bitcoin (0.000001 BTC)
-                                amount = amount * 100;
-                                break;
-                              case 'n': // nano-bitcoin (0.000000001 BTC)
-                                amount = amount ~/ 10;
-                                break;
-                              case 'p': // pico-bitcoin (0.000000000001 BTC)
-                                amount = amount ~/ 10000;
-                                break;
-                              default: // no multiplier means the amount is in BTC * 10^11
-                                amount = amount * 10;
-                            }
-                            amountText = ' • ${amount.toString()} sats';
-                          } catch (e) {
-                            // If parsing fails, don't show amount
-                          }
-                        }
-                      }
+                      final amountSats = parseInvoiceSats(message.content);
 
                       return Container(
                         padding: EdgeInsets.all(12),
@@ -404,15 +370,13 @@ class MessageView extends StatelessWidget {
                             ),
                             SizedBox(width: 8),
                             Text(
-                              amountText.isNotEmpty
+                              amountSats != null
                                   ? (AppLocalizations.of(
                                           context,
                                         )?.lightningInvoiceWithAmount(
-                                          amountText
-                                              .replaceAll(': ', '')
-                                              .replaceAll(' sats', ''),
+                                          amountSats.toString(),
                                         ) ??
-                                        'Lightning Invoice$amountText')
+                                        'Lightning Invoice: $amountSats sats')
                                   : (AppLocalizations.of(
                                           context,
                                         )?.lightningInvoice ??
