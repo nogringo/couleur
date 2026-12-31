@@ -116,15 +116,20 @@ class RoomTileView extends StatelessWidget {
         final isSelectedRoom = Repository.to.selectedRoom.value == roomName;
         return Opacity(
           opacity: 0.8,
-          child: ListTile(
-            title: Text("#$roomName"),
-            selected: isSelectedRoom,
-            trailing: Icon(
-              Repository.to.isRoomStarred(roomName) ? Icons.star_rounded : null,
+          child: Material(
+            type: MaterialType.transparency,
+            child: ListTile(
+              title: Text("#$roomName"),
+              selected: isSelectedRoom,
+              trailing: Icon(
+                Repository.to.isRoomStarred(roomName)
+                    ? Icons.star_rounded
+                    : null,
+              ),
+              onTap: isSelectedRoom
+                  ? null
+                  : () => Repository.to.selectedRoom.value = roomName,
             ),
-            onTap: isSelectedRoom
-                ? null
-                : () => Repository.to.selectedRoom.value = roomName,
           ),
         );
       },
