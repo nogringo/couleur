@@ -325,13 +325,13 @@ abstract class AppLocalizations {
   /// **'Bunker'**
   String get bunker;
 
-  /// Title of the card asking to approve the login in the bunker
+  /// Title of the card asking to approve a request in the bunker
   ///
   /// In en, this message translates to:
   /// **'Bunker Authentication'**
   String get bunkerAuthentication;
 
-  /// Link to the page where the user approves the login
+  /// Link to the page where the user approves the request
   ///
   /// In en, this message translates to:
   /// **'Tap to open: {url}'**

@@ -23,7 +23,12 @@ class AuthController extends ChangeNotifier {
   final Bunkers bunkers;
   final SharedPreferences box;
 
+  /// The pages where the bunker waits for the user to approve a request, the
+  /// oldest first.
+  final approvalUrls = ValueNotifier<List<String>>(const []);
+
   late NostrSigner _account;
+  StreamSubscription<List<PendingSignerRequest>>? _pendingRequests;
 
   NostrSigner get account => _account;
 
@@ -32,6 +37,7 @@ class AuthController extends ChangeNotifier {
 
   Future<void> restoreAccount() async {
     _account = await storage.read() ?? await _createAnonymousAccount();
+    _watchApprovals();
   }
 
   Future<void> login(NostrSigner account) async {
@@ -54,8 +60,31 @@ class AuthController extends ChangeNotifier {
   void _replaceAccount(NostrSigner account) {
     final previous = _account;
     _account = account;
+    _watchApprovals();
     notifyListeners();
 
     unawaited(previous is Nip46Signer ? previous.logout() : previous.dispose());
+  }
+
+  void _watchApprovals() {
+    unawaited(_pendingRequests?.cancel());
+    _pendingRequests = null;
+    approvalUrls.value = const [];
+
+    final account = _account;
+    if (account is! Nip46Signer) return;
+
+    account.authCallback = (url) {
+      if (account != _account || approvalUrls.value.contains(url)) return;
+      approvalUrls.value = [...approvalUrls.value, url];
+    };
+    // the signer does not say which request a page is for, so the oldest page
+    // is taken for the one that was just answered
+    _pendingRequests = account.pendingRequestsStream.listen((pending) {
+      final answered = approvalUrls.value.length - pending.length;
+      if (answered > 0) {
+        approvalUrls.value = approvalUrls.value.sublist(answered);
+      }
+    });
   }
 }

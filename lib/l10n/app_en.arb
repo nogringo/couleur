@@ -175,11 +175,11 @@
   },
   "bunkerAuthentication": "Bunker Authentication",
   "@bunkerAuthentication": {
-    "description": "Title of the card asking to approve the login in the bunker"
+    "description": "Title of the card asking to approve a request in the bunker"
   },
   "tapToOpen": "Tap to open: {url}",
   "@tapToOpen": {
-    "description": "Link to the page where the user approves the login",
+    "description": "Link to the page where the user approves the request",
     "placeholders": {
       "url": {
         "type": "String"

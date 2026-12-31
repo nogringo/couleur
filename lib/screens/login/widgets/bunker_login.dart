@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:couleur/controllers/auth_controller.dart';
 import 'package:couleur/l10n/app_localizations.dart';
+import 'package:couleur/widgets/bunker_approval_card.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_nip46/dostr_nip46.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class BunkerLogin extends StatefulWidget {
   const BunkerLogin({super.key, required this.onSigner});
@@ -111,20 +111,7 @@ class _BunkerLoginState extends State<BunkerLogin> {
                 )
               : Text(l10n?.connect ?? 'Connect'),
         ),
-        if (authUrl != null)
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: ListTile(
-              leading: const Icon(Icons.info_outline),
-              title: Text(
-                l10n?.bunkerAuthentication ?? 'Bunker Authentication',
-              ),
-              subtitle: Text(
-                l10n?.tapToOpen(authUrl) ?? 'Tap to open: $authUrl',
-              ),
-              onTap: () => launchUrl(Uri.parse(authUrl)),
-            ),
-          ),
+        if (authUrl != null) BunkerApprovalCard(url: authUrl),
       ],
     );
   }
