@@ -1,6 +1,6 @@
 import 'package:couleur/accounts/account_storage.dart';
-import 'package:couleur/cache/cache_database.dart';
 import 'package:couleur/cache/nostr_cache.dart';
+import 'package:couleur/cache/open_cache_store.dart';
 import 'package:couleur/config.dart';
 import 'package:couleur/controllers/auth_controller.dart';
 import 'package:couleur/utils/platform_crypto.dart';
@@ -39,7 +39,7 @@ void main() async {
 
   final box = await SharedPreferences.getInstance();
 
-  final cache = NostrCache(await openCacheDatabase());
+  final cache = NostrCache(await openCacheStore());
   await cache.prune();
 
   final relayManager = RelayManager(

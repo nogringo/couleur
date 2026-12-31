@@ -25,11 +25,11 @@ dependencies:
   intl: any
   material_ui: ^1.14.0
   path_provider: ^2.1.6
-  sembast: ^3.8.7
-  sembast_web: ^2.4.7
   shared_preferences: ^2.5.5
+  sqlite3: ^3.9.2
   system_theme: ^3.3.0
   url_launcher: ^6.3.2
+  web: ^1.1.1
   window_manager: ^0.5.1
 
 dev_dependencies:
