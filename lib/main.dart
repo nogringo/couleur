@@ -46,6 +46,7 @@ void main() async {
     nostrTransportFactory: webSocketTransportFactory(),
     // the rooms subscription lasts as long as the app
     reconnectGiveUpAfter: null,
+    unreachableRelayRetryAfter: relayRetryDelay,
   );
   final relayReqs = RelayReqs(
     relayManager: relayManager,

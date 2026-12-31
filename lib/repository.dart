@@ -58,7 +58,7 @@ class Repository extends ChangeNotifier {
   final selectedRoom = ValueNotifier(globalRoom);
   final sendFieldController = TextEditingController();
   final sendFieldFocusNode = FocusNode();
-  RelayReq? roomsSubscription;
+  bool _listeningRooms = false;
   final minimumPowDifficulty = ValueNotifier(defaultMinimumPowDifficulty);
   final includeClientTag = ValueNotifier(true);
 
@@ -173,20 +173,33 @@ class Repository extends ChangeNotifier {
   }
 
   void listenRooms() {
-    if (roomsSubscription != null) return;
+    if (_listeningRooms) return;
+    _listeningRooms = true;
 
     final filter = Filter(
       kinds: [20000, 23333],
       since: DateTime.now().millisecondsSinceEpoch ~/ 1000,
     );
-    roomsSubscription = relayReqs.req(
-      relays: {
-        for (final relay in chatRelays) relay: [filter],
-      },
-      closeOnEose: false,
-    );
+    for (final relay in chatRelays) {
+      unawaited(_listenRoomsOn(relay, filter));
+    }
+  }
 
-    roomsSubscription!.events.listen((received) => onEvent(received.event));
+  /// One subscription per relay: a shared one stays open on the others when a
+  /// relay is unreachable, and never tries that relay again.
+  Future<void> _listenRoomsOn(RelayUrl relay, Filter filter) async {
+    while (true) {
+      final subscription = relayReqs.req(
+        relays: {
+          relay: [filter],
+        },
+        closeOnEose: false,
+      );
+      subscription.events.listen((received) => onEvent(received.event));
+
+      await subscription.done;
+      await Future.delayed(relayRetryDelay);
+    }
   }
 
   Future<void> onEvent(Nip01Event event) async {

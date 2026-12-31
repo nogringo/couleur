@@ -1,4 +1,5 @@
 import 'package:dostr_core/dostr_core.dart' show RelayUrl;
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 final chatRelays = [
   'wss://relay.primal.net',
@@ -7,6 +8,11 @@ final chatRelays = [
   'wss://nostr21.com',
   'wss://offchain.pub',
 ].map(RelayUrl.parse).toList();
+
+// How long a relay that is unreachable, or that ended the rooms subscription,
+// is left alone. Longer on the web, where Chrome slows down the sockets of a
+// page after repeated failures.
+const relayRetryDelay = Duration(seconds: kIsWeb ? 30 : 10);
 
 const globalRoom = "bc_21m";
 const appTitle = "Couleur";
